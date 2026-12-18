@@ -249,7 +249,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\n/usr/local/bin/carthage copy-frameworks\n";
+			shellScript = "# Copy Carthage frameworks using whichever carthage binary is on this machine.\nCARTHAGE_BIN=$(command -v carthage || echo /usr/local/bin/carthage)\n\"$CARTHAGE_BIN\" copy-frameworks\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

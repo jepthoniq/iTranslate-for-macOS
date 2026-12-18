@@ -1,0 +1,58 @@
+name: macOS Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version and schemes
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project "简译· iTranslate.xcodeproj"
+
+      - name: Install Carthage
+        run: |
+          if ! command -v carthage >/dev/null 2>&1; then
+            brew install carthage
+          fi
+          carthage version
+
+      - name: Resolve Carthage dependencies
+        run: carthage bootstrap --platform macOS --cache-builds
+
+      - name: Build app
+        run: |
+          xcodebuild \
+            -project "简译· iTranslate.xcodeproj" \
+            -scheme iTranslate \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package app
+        run: |
+          APP=$(find "$HOME/Library/Developer/Xcode/DerivedData" -type d -name "iTranslate.app" -path "*/Build/Products/Release/*" | head -n 1)
+          if [ -z "$APP" ]; then
+            echo "iTranslate.app not found in DerivedData"
+            exit 1
+          fi
+          echo "Found $APP"
+          mkdir -p build
+          ditto -c -k --sequesterRsrc --keepParent "$APP" build/iTranslate-macOS-unsigned.zip
+          ls -l build
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: iTranslate-macOS-unsigned
+          path: build/iTranslate-macOS-unsigned.zip
+          if-no-files-found: error
